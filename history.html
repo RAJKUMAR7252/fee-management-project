@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Payment History - Matrubhoomi Mahavidyalaya</title>
+    <style>
+        /* General styling for the History page */
+        body { font-family: 'Segoe UI', Arial, sans-serif; background: #f4f4f9; padding: 20px; margin: 0; }
+        .container { max-width: 1100px; margin: auto; background: white; padding: 30px; border-radius: 12px; box-shadow: 0 5px 20px rgba(0,0,0,0.1); }
+        
+        h2 { color: #007BFF; margin-top: 0; border-bottom: 2px solid #007BFF; padding-bottom: 10px; }
+        
+        /* Student Info Header Box */
+        .header-info { 
+            background: #eef6ff; 
+            padding: 20px; 
+            border-radius: 8px; 
+            margin-bottom: 25px; 
+            display: grid; 
+            grid-template-columns: 1fr 1fr; 
+            gap: 15px; 
+            border-left: 6px solid #007BFF; 
+        }
+        .header-info div { font-size: 15px; color: #333; }
+        .header-info strong { color: #555; }
+
+        /* Payment Records Table */
+        table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+        th, td { padding: 12px 15px; border: 1px solid #dee2e6; text-align: left; }
+        th { background: #007BFF; color: white; text-transform: uppercase; font-size: 13px; }
+        tr:nth-child(even) { background: #f8f9fa; }
+        tr:hover { background: #f1f1f1; }
+
+        .btn-back { display: inline-block; margin-bottom: 20px; text-decoration: none; color: #007BFF; font-weight: bold; font-size: 14px; }
+        .btn-back:hover { text-decoration: underline; }
+        
+        /* Styling for Re-print (Green) and Cancel (Red) buttons */
+        .re-print { 
+            background: #28a745; 
+            color: white; 
+            padding: 6px 12px; 
+            border-radius: 4px; 
+            text-decoration: none; 
+            font-size: 11px; 
+            font-weight: bold;
+            transition: 0.3s;
+            display: inline-block;
+        }
+        .re-print:hover { background: #218838; }
+
+        .btn-cancel {
+            background: #dc3545;
+            color: white;
+            padding: 6px 12px;
+            border-radius: 4px;
+            text-decoration: none;
+            font-size: 11px;
+            font-weight: bold;
+            margin-left: 5px;
+            display: inline-block;
+        }
+        .btn-cancel:hover { background: #c82333; }
+        
+        .txn-id { color: #666; font-size: 11px; display: block; margin-top: 4px; }
+
+        /* Pagination for large transaction history */
+        .pagination { display: flex; justify-content: center; list-style: none; margin-top: 25px; gap: 10px; }
+        .pagination a { padding: 8px 12px; border: 1px solid #007BFF; text-decoration: none; color: #007BFF; border-radius: 4px; font-size: 13px; }
+        .pagination .active { background: #007BFF; color: white; padding: 8px 12px; border-radius: 4px; }
+        
+        /* Highlight Pending text in Red */
+        .pending-text { color: #d9534f; font-weight: bold; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <a href="/" class="btn-back">← Back to Dashboard</a>
+    <h2>Student Fee Payment History 📜</h2>
+    
+    <div class="header-info">
+        <div><strong>Student Name:</strong> {{ student.name | upper }}</div>
+        <div><strong>PRN Number:</strong> {{ student.prn_no }}</div>
+        <div><strong>Class:</strong> {{ student.student_class }}</div>
+        <div><strong>Mobile No:</strong> {{ student.mobile_no }}</div>
+        <div class="pending-text"><strong>Current Pending:</strong> ₹{{ balance }}</div>
+    </div>
+
+    <table>
+        <thead>
+            <tr>
+                <th>Date</th>
+                <th>Receipt No</th>
+                <th>Fee Head</th>
+                <th>Amount</th>
+                <th>Payment Mode</th>
+                <th>Action</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for p in payments %}
+            <tr>
+                <td>{{ p.payment_date }}</td>
+                <td>{{ p.receipt_no }}</td>
+                <td>{{ p.fee_head }}</td>
+                <td style="font-weight: bold;">₹{{ p.amount_paid }}</td>
+                <td>
+                    {{ p.pay_mode }}
+                    {% if p.pay_mode == 'Online' and p.utr_no != '-' %}
+                        <span class="txn-id">Txn ID: {{ p.utr_no }}</span>
+                    {% endif %}
+                </td>
+                <td>
+                    <a href="/receipt/{{ p.receipt_no }}" class="re-print">RE-PRINT</a>
+                    
+                    <a href="/delete_payment/{{ p.receipt_no }}" 
+                       class="btn-cancel" 
+                       onclick="return confirm('Are you sure you want to CANCEL this payment? This cannot be undone.')">
+                       CANCEL
+                    </a>
+                </td>
+            </tr>
+            {% endfor %}
+            
+            {% if not payments %}
+            <tr>
+                <td colspan="6" style="text-align: center; color: #999; padding: 30px;">No payments found for this student.</td>
+            </tr>
+            {% endif %}
+        </tbody>
+    </table>
+
+    {% if payments|length >= 20 %}
+    <div class="pagination">
+        <span class="active">1</span>
+        <a href="#">2</a>
+        <a href="#">Next »</a>
+    </div>
+    {% endif %}
+</div>
+
+</body>
+</html>

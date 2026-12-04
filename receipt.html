@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Fee Receipt - Matrubhoomi Mahavidyalaya</title>
+    <style>
+        /* PDF/Print Page Setup: A4 Landscape is used to fit both copies side-by-side */
+        @page { size: A4 landscape; margin: 5mm; }
+        body { font-family: Arial, sans-serif; padding: 10px; font-size: 12px; margin: 0; background: #f4f4f9; }
+        
+        /* Layout wrapper to align Student and Office copies horizontally */
+        .receipts-wrapper { display: flex; justify-content: center; gap: 25px; position: relative; max-width: 290mm; margin: auto; }
+        
+        .receipt-container { 
+            flex: 1; 
+            background: white; 
+            padding: 15px; 
+            border: 1.2px solid black; 
+            height: 185mm; 
+            display: flex; 
+            flex-direction: column; 
+            position: relative; 
+            box-sizing: border-box;
+        }
+
+        /* Styling for the dashed cutting line between copies */
+        .cut-line { position: absolute; left: 50%; top: 0; bottom: 0; border-left: 1.5px dashed #666; transform: translateX(-50%); }
+        .scissors { position: absolute; left: 50%; top: 48%; transform: translate(-50%, -50%); background: white; padding: 10px 0; font-size: 14px; writing-mode: vertical-rl; }
+
+        /* Header Section: Logo, Badge, and College Name */
+        .header { text-align: center; border-bottom: 1.5px solid black; padding-bottom: 8px; margin-bottom: 12px; position: relative; }
+        .logo { position: absolute; top: 2px; left: 0; width: 52px; }
+        .copy-badge { position: absolute; top: 0; right: 0; font-weight: bold; font-size: 9px; border: 1px solid black; padding: 1px 4px; background: white; }
+
+        .header h3 { font-size: 11px; margin: 0; font-weight: bold; max-width: 80%; margin: 0 auto; }
+        .header h1 { font-size: 18px; margin: 3px 0; font-weight: bold; }
+        .header p { font-size: 10px; margin: 1px 0; }
+
+        /* Receipt Title styling */
+        .receipt-title { text-align: center; font-size: 14px; font-weight: bold; background: #f0f0f0; padding: 5px; border: 1px solid black; margin-bottom: 15px; }
+        .details-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
+        
+        /* Table styling for fee breakup */
+        table { width: 100%; border-collapse: collapse; margin-bottom: 15px; font-size: 12px; }
+        th, td { border: 1px solid black; padding: 7px; text-align: left; }
+        th { background: #f8f8f8; }
+
+        .footer-details { font-size: 13px; margin-top: 10px; }
+        .footer-item { margin-bottom: 8px; }
+
+        /* Pushes signatures to the bottom of the container */
+        .push-down { flex-grow: 1; }
+        .signatures { display: flex; justify-content: space-between; font-weight: bold; font-size: 12px; align-items: flex-end; }
+        .sign-box { text-align: center; border-top: 1.2px solid black; width: 140px; padding-top: 5px; }
+
+        /* Hide buttons during actual printing */
+        .btn-container { text-align: center; margin-top: 25px; display: flex; flex-direction: column; align-items: center; gap: 12px; }
+        .btn-print { padding: 12px 30px; background: #28a745; color: white; border: none; border-radius: 5px; cursor: pointer; font-weight: bold; font-size: 16px; width: 220px; }
+        .btn-dash { padding: 10px 20px; background: #007BFF; color: white; border: none; border-radius: 5px; text-decoration: none; font-weight: bold; font-size: 14px; width: 180px; display: inline-block; }
+
+        @media print { .no-print { display: none; } body { background: white; padding: 0; } }
+    </style>
+</head>
+<body>
+
+<div class="receipts-wrapper">
+    {% for copy in ['STUDENT COPY', 'OFFICE COPY'] %}
+    <div class="receipt-container">
+        <div class="header">
+            <img src="/static/logo.jpeg" class="logo">
+            <div class="copy-badge">{{ copy }}</div>
+            <h3>Matrubhoomi Pratishtan Shikshan Prasarak Mandal, Udgir</h3>
+            <h1>Matrubhoomi Mahavidyalaya, Udgir</h1>
+            <p>Behind LIC Office, Degloor Road, Udgir-413517</p>
+        </div>
+
+        <div class="receipt-title">FEE RECEIPT</div>
+
+        <div class="details-grid">
+            <div><strong>Receipt No:</strong> <span>{{ data.receipt_no }}</span></div>
+            <div><strong>Date:</strong> <span>{{ print_date }}</span></div>
+            <div><strong>PRN:</strong> <span>{{ data.prn_no }}</span></div>
+            <div><strong>Class:</strong> <span>{{ data.student_class }}</span></div>
+        </div>
+        
+        <div style="margin-bottom: 12px;"><strong>Student Name:</strong> <span>{{ data.name | upper }}</span></div>
+
+        <table>
+            <thead>
+                <tr>
+                    <th width="10%" style="text-align: center;">Sr.</th>
+                    <th>Fee Head Name</th>
+                    <th width="25%">Amount (₹)</th>
+                </tr>
+            </thead>
+            <tbody>
+                <tr>
+                    <td style="text-align: center;">1</td>
+                    <td>{{ data.fee_head }}</td>
+                    <td style="text-align: right;">₹{{ data.amount_paid }}</td>
+                </tr>
+                <tr style="font-weight:bold;">
+                    <td colspan="2" style="text-align: right;">Total Paid:</td>
+                    <td style="text-align: right;">₹{{ data.amount_paid }}</td>
+                </tr>
+            </tbody>
+        </table>
+
+        <div class="footer-details">
+            <div class="footer-item">
+                <strong>Rupees in Words:</strong> <span>{{ amount_in_words }} Only</span>
+            </div>
+            
+            <div class="footer-item">
+                <strong>Payment Mode:</strong> 
+                <span>
+                    {{ data.pay_mode }} 
+                    {% if data.pay_mode == 'Online' and data.utr_no != '-' %}
+                         &nbsp;&nbsp; | &nbsp;&nbsp; <strong>Transaction ID:</strong> {{ data.utr_no }}
+                    {% endif %}
+                </span>
+            </div>
+
+            <div class="footer-item" style="border-top: 1px solid #eee; padding-top: 10px; margin-top: 10px;">
+                <strong>Pending:</strong> 
+                <span style="font-weight: bold;">
+                    {% if balance <= 0 %}
+                        <span style="color: #28a745;">₹0 (FULLY PAID)</span>
+                    {% else %}
+                        <span style="color: #d9534f;">₹{{ balance }}</span>
+                    {% endif %}
+                </span>
+            </div>
+        </div>
+
+        <div class="push-down"></div>
+
+        <div class="signatures">
+            <div>Print Date: {{ print_date }}</div>
+            <div class="sign-box">Authorized Signatory</div>
+        </div>
+    </div>
+    {% if loop.first %}<div class="cut-line"><span class="scissors">✂️ Cut Here ✂️</span></div>{% endif %}
+    {% endfor %}
+</div>
+
+<div class="no-print btn-container">
+    <button onclick="window.print()" class="btn-print">🖨️ Print Fee Receipt</button>
+    <a href="/" class="btn-dash">🏠 Back to Dashboard</a>
+</div>
+
+</body>
+</html>

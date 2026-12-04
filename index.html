@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>College Fee Management - Dashboard</title>
+    <style>
+        /* General Page Styling */
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background: #f0f2f5; padding: 20px; margin: 0; }
+        .container { max-width: 1200px; margin: auto; background: white; padding: 30px; border-radius: 15px; box-shadow: 0 10px 30px rgba(0,0,0,0.1); }
+        
+        /* Header Section with Blue Border and Logo centering */
+        .header-section { text-align: center; margin-bottom: 40px; border-bottom: 3px solid #007BFF; padding-bottom: 20px; }
+        .college-logo { width: 80px; height: auto; margin-bottom: 10px; }
+        .header-section h1 { margin: 0; color: #007BFF; font-size: 28px; text-transform: uppercase; letter-spacing: 1px; }
+
+        /* Form Grid: Split into 3 columns (Registration, Payment, QR Code) */
+        .form-grid { display: grid; grid-template-columns: 1fr 1fr 220px; gap: 25px; align-items: stretch; margin-bottom: 40px; }
+        .card { background: #ffffff; padding: 20px; border-radius: 10px; border: 1px solid #e0e0e0; display: flex; flex-direction: column; box-shadow: 0 2px 10px rgba(0,0,0,0.05); }
+        .card h3 { margin-top: 0; font-size: 18px; color: #333; border-left: 5px solid #007BFF; padding-left: 10px; margin-bottom: 20px; }
+        
+        .form-group { display: flex; flex-direction: column; gap: 12px; flex-grow: 1; }
+        input, select { padding: 12px; border: 1px solid #ccc; border-radius: 6px; font-size: 14px; width: 100%; box-sizing: border-box; }
+        
+        /* Button Styles with hover transitions */
+        .btn { padding: 12px; border: none; border-radius: 6px; color: white; font-weight: bold; cursor: pointer; font-size: 15px; margin-top: auto; transition: 0.3s; }
+        .btn-reg { background: #007BFF; }
+        .btn-pay { background: #28a745; }
+        .btn:hover { opacity: 0.9; transform: translateY(-2px); }
+
+        /* QR Card specifically for Online Payments */
+        .qr-card { text-align: center; display: flex; flex-direction: column; justify-content: center; align-items: center; border: 1px solid #e0e0e0; border-radius: 10px; background: #fff; padding: 15px; }
+        .qr-card img { width: 160px; height: 160px; border: 1px solid #eee; margin-bottom: 10px; }
+
+        /* Search Form Styling */
+        #searchForm { display: flex; gap: 10px; margin-bottom: 20px; }
+        #searchInput { flex-grow: 1; padding: 15px; border: 2px solid #007BFF; border-radius: 8px; font-size: 16px; }
+        
+        /* Main Student Data Table */
+        table { width: 100%; border-collapse: collapse; border-radius: 8px; overflow: hidden; }
+        th, td { padding: 15px; border: 1px solid #eee; text-align: left; }
+        th { background: #007BFF; color: white; text-transform: uppercase; font-size: 13px; }
+        
+        /* Status Colors: Red for Pending, Green for Paid */
+        .bal-red { color: #d9534f; font-weight: bold; }
+        .bal-green { color: #28a745; font-weight: bold; } 
+        .action-link { background: #17a2b8; color: white; padding: 6px 12px; text-decoration: none; border-radius: 4px; font-size: 12px; font-weight: bold; }
+
+        /* Pagination for handling 1000+ entries */
+        .pagination { display: flex; justify-content: center; list-style: none; margin-top: 25px; gap: 10px; }
+        .pagination a { padding: 10px 15px; border: 1px solid #007BFF; text-decoration: none; color: #007BFF; border-radius: 5px; }
+        .pagination .active { background: #007BFF; color: white; padding: 10px 15px; border-radius: 5px; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div class="header-section">
+        <img src="/static/logo.jpeg" class="college-logo" alt="Logo">
+        <h1>Matrubhoomi Mahavidyalaya, Udgir</h1>
+    </div>
+    
+    <div class="form-grid">
+        <div class="card">
+            <h3>Register Student</h3>
+            <form action="/add_student" method="POST" class="form-group">
+                <input type="number" name="prn" placeholder="PRN Number" required>
+                <input type="text" name="name" placeholder="Student Full Name" required>
+                <select name="student_class" required>
+                    <option value="" disabled selected>Select Class</option>
+                    <option value="BCA FY">BCA FY</option><option value="BCA SY">BCA SY</option><option value="BCA TY">BCA TY</option>
+                    <option value="BCS FY">BCS FY</option><option value="BCS SY">BCS SY</option><option value="BCS TY">BCS TY</option>
+                </select>
+                <input type="number" name="roll" placeholder="Roll Number" required>
+                <input type="number" name="mobile" placeholder="Mobile Number" required>
+                <button type="submit" class="btn btn-reg">Add Student</button>
+            </form>
+        </div>
+
+        <div class="card">
+            <h3>Fee Payment</h3>
+            <form action="/record_payment" method="POST" class="form-group">
+                <input type="number" name="prn_no" placeholder="Enter PRN No" required>
+                <select name="fee_head" id="fHead" onchange="checkOther()" required>
+                    <option value="COLLEGE FEES">College Fees</option>
+                    <option value="EXAM FEES">Exam Fees</option>
+                    <option value="CONVOCATION FEES">Convocation Fees</option>
+                    <option value="OTHER">Other Fees</option>
+                </select>
+                <input type="text" id="oBox" name="other_details" placeholder="Describe fee" style="display:none;">
+                <input type="number" name="amount" placeholder="Amount (₹)" required>
+                <select name="pay_mode" id="pMode" onchange="checkOnline()" required>
+                    <option value="Cash">Cash</option>
+                    <option value="Online">Online (QR Scan)</option>
+                </select>
+                <input type="text" id="uBox" name="utr_no" placeholder="Transaction ID" style="display:none;">
+                <input type="date" name="date" id="todayDate" required>
+                <button type="submit" class="btn btn-pay">Generate Receipt</button>
+            </form>
+        </div>
+
+        <div class="qr-card">
+            <p>COLLEGE QR</p>
+            <img src="/static/college_qr.jpeg" alt="QR Code">
+            <p>SCAN TO PAY</p>
+        </div>
+    </div>
+
+    <form action="/" method="GET" id="searchForm">
+        <input type="text" name="search" id="searchInput" placeholder="🔍 Search students by PRN or Name..." value="{{ search }}">
+        <button type="submit" class="btn btn-reg" style="margin-top:0">Search</button>
+    </form>
+    
+    <table id="stTable">
+        <thead>
+            <tr>
+                <th>PRN No</th>
+                <th>Student Name</th>
+                <th>Class</th>
+                <th>Paid (College)</th>
+                <th>Pending Status</th> 
+                <th>Action</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for s in students %}
+            <tr>
+                <td>{{ s.prn_no }}</td>
+                <td>{{ s.name | upper }}</td>
+                <td>{{ s.student_class }}</td>
+                <td>₹{{ s.total_paid }}</td>
+                <td>
+                    {% if s.balance <= 0 %}
+                        <span class="bal-green">PAID ✅</span> 
+                    {% else %}
+                        <span class="bal-red">Pending: ₹{{ s.balance }}</span>
+                    {% endif %}
+                </td>
+                <td><a href="/history/{{ s.prn_no }}" class="action-link">HISTORY</a></td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+
+    <div class="pagination">
+        {% if page > 1 %}
+            <a href="{{ url_for('index', page=page-1, search=search) }}">« Previous</a>
+        {% endif %}
+        
+        <span class="active">{{ page }}</span>
+        
+        <a href="{{ url_for('index', page=page+1, search=search) }}">Next »</a>
+    </div>
+</div>
+
+<script>
+    // Logic to show/hide the 'Other Fee' input box
+    function checkOther() {
+        var feeHead = document.getElementById('fHead').value;
+        var box = document.getElementById('oBox');
+        box.style.display = (feeHead == 'OTHER') ? 'block' : 'none';
+        box.required = (feeHead == 'OTHER');
+    }
+
+    // Logic to show/hide the 'Transaction ID' box for Online payments
+    function checkOnline() {
+        var mode = document.getElementById('pMode').value;
+        var utr = document.getElementById('uBox');
+        utr.style.display = (mode == 'Online') ? 'block' : 'none';
+        utr.required = (mode == 'Online');
+    }
+
+    // Default Today's Date on page load
+    document.getElementById('todayDate').valueAsDate = new Date();
+</script>
+</body>
+</html>
